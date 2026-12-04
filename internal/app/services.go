@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/aarontully/arrk/internal/connection"
-	"github.com/aarontully/arrk/internal/doctor"
+	sonarrdoctor "github.com/aarontully/arrk/internal/doctor/sonarr"
 )
 
 var services = []string{"sonarr", "radarr", "prowlarr", "seerr", "plex", "nzbget"}
@@ -171,7 +171,7 @@ func runServiceCheck(service string) error {
 	switch service {
 	case "sonarr":
 		client, _ := connection.NewSonarrClient(config.URL, config.APIKey)
-		report, err := doctor.CheckSonarr(ctx, client)
+		report, err := sonarrdoctor.Check(ctx, client)
 		if err != nil {
 			return err
 		}

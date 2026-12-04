@@ -19,24 +19,14 @@ func normalizeSetupFlags(args []string) []string {
 	normalized := append([]string(nil), args...)
 	for i, arg := range normalized {
 		switch arg {
-		case "-Url":
-			normalized[i] = "--Url"
 		case "-url":
 			normalized[i] = "--url"
-		case "-Api":
-			normalized[i] = "--Api"
 		case "-api":
 			normalized[i] = "--api"
-		case "-Token":
-			normalized[i] = "--Token"
 		case "-token":
 			normalized[i] = "--token"
-		case "-Username":
-			normalized[i] = "--Username"
 		case "-username":
 			normalized[i] = "--username"
-		case "-Password":
-			normalized[i] = "--Password"
 		case "-password":
 			normalized[i] = "--password"
 		}
@@ -146,21 +136,11 @@ func legacySetupCommand() *cobra.Command {
 
 func makeSetupCommand(use string, run func(*cobra.Command, []string) error) *cobra.Command {
 	cmd := &cobra.Command{Use: use, Short: "Save service connection settings", Args: cobra.ArbitraryArgs, RunE: run}
-	for _, name := range []string{"Url", "url"} {
-		cmd.Flags().String(name, "", "Service URL")
-	}
-	for _, name := range []string{"Api", "api"} {
-		cmd.Flags().String(name, "", "Service API key")
-	}
-	for _, name := range []string{"Token", "token"} {
-		cmd.Flags().String(name, "", "Service token")
-	}
-	for _, name := range []string{"Username", "username"} {
-		cmd.Flags().String(name, "", "Service username")
-	}
-	for _, name := range []string{"Password", "password"} {
-		cmd.Flags().String(name, "", "Service password")
-	}
+	cmd.Flags().String("url", "", "Service URL")
+	cmd.Flags().String("api", "", "Service API key")
+	cmd.Flags().String("token", "", "Service token")
+	cmd.Flags().String("username", "", "Service username")
+	cmd.Flags().String("password", "", "Service password")
 	return cmd
 }
 
@@ -174,9 +154,9 @@ func saveSetup(service string, cmd *cobra.Command) error {
 		return ""
 	}
 	args := []string{service}
-	for _, pair := range [][2]string{{"Url", get("Url", "url")}, {"Api", get("Api", "api")}, {"Token", get("Token", "token")}, {"Username", get("Username", "username")}, {"Password", get("Password", "password")}} {
+	for _, pair := range [][2]string{{"url", get("url")}, {"api", get("api")}, {"token", get("token")}, {"username", get("username")}, {"password", get("password")}} {
 		if pair[1] != "" {
-			args = append(args, "-"+pair[0], pair[1])
+			args = append(args, "--"+pair[0], pair[1])
 		}
 	}
 	return setup(args)

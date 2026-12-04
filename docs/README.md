@@ -2,6 +2,8 @@
 
 Use the service name immediately after `arrk`. Run `arrk --help` for top-level commands or `arrk SERVICE --help` for a service's command groups.
 
+Flags use lowercase names, for example `--url`, `--api`, and `--quality-profile`.
+
 ## Commands shared by services
 
 | Command | What it does |
@@ -25,7 +27,7 @@ The older `arrk setup SERVICE` and `arrk check SERVICE` forms remain available.
 ## General behavior
 
 - Setup saves all services in one `config.json` under the arrk directory in the user's configuration directory. Run `arrk config` to migrate older per-service config files.
-- On macOS and Linux, install the prebuilt app with `curl -fsSL https://raw.githubusercontent.com/aarontully/arrk/main/install.sh | sh`. The installer verifies the release checksum and does not need Go. Windows archives are available from [GitHub Releases](https://github.com/aarontully/arrk/releases).
+- On macOS and Linux, install the prebuilt app with `curl -fsSL https://raw.githubusercontent.com/aarontully/arrk/main/install.sh | sh`. On Windows PowerShell, use `irm https://raw.githubusercontent.com/aarontully/arrk/main/install.ps1 | iex`. Both installers verify the release checksum and do not need Go.
 - A version tag such as `v0.1.0` triggers the [release workflow](../.github/workflows/release.yml), which builds and publishes prebuilt archives.
 - API keys, Plex tokens, and NZBGet passwords are hidden when entered at prompts. Passing secrets as command-line flags may expose them in shell history or process listings.
 - API responses are sanitized to redact credentials and tokens.

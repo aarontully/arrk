@@ -32,7 +32,14 @@ arrk --help
 
 The script detects your operating system and processor, downloads the matching release archive, verifies its SHA-256 checksum, and installs `arrk` to `~/.local/bin`. It does not require Go. Set `INSTALL_DIR` to choose a different location. Add that directory to your `PATH` if the script says the command cannot be found.
 
-Windows users can download the matching `.zip` from [GitHub Releases](https://github.com/aarontully/arrk/releases).
+On Windows, run this in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/aarontully/arrk/main/install.ps1 | iex
+arrk --help
+```
+
+The PowerShell installer downloads and verifies the matching Windows archive, installs it under your user profile, and adds the install folder to your user `PATH`. Set `$env:INSTALL_DIR` first to choose a different location.
 
 To build from a local checkout instead:
 
@@ -63,7 +70,7 @@ arrk sonarr check
 arrk doctor
 ```
 
-You can provide setup values with flags such as `-Url` and `-Api`, but secrets passed on the command line can appear in shell history and process listings. The hidden prompts are safer.
+You can provide setup values with lowercase flags such as `--url` and `--api`, but secrets passed on the command line can appear in shell history and process listings. The hidden prompts are safer.
 
 ## Configuration
 
@@ -77,5 +84,5 @@ Read commands do not change services. Delete commands ask for confirmation; `--y
 
 - `internal/app` contains the Cobra command tree and service operations.
 - `internal/connection` contains API clients.
-- `internal/doctor` contains diagnostic reporting.
+- `internal/doctor/<service>` contains service-specific health checks.
 - `docs/services` contains the service command references.

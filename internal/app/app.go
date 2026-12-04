@@ -34,18 +34,13 @@ func setup(args []string) error {
 	flags.SetOutput(io.Discard)
 	var baseURL, apiKey string
 	var token, username, password string
-	flags.StringVar(&baseURL, "Url", "", "Sonarr URL")
 	flags.StringVar(&baseURL, "url", "", "Sonarr URL")
-	flags.StringVar(&apiKey, "Api", "", "Sonarr API key")
 	flags.StringVar(&apiKey, "api", "", "Sonarr API key")
-	flags.StringVar(&token, "Token", "", "Plex token")
 	flags.StringVar(&token, "token", "", "Plex token")
-	flags.StringVar(&username, "Username", "", "NZBGet username")
 	flags.StringVar(&username, "username", "", "NZBGet username")
-	flags.StringVar(&password, "Password", "", "NZBGet password")
 	flags.StringVar(&password, "password", "", "NZBGet password")
 	if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 {
-		return fmt.Errorf("usage: arrk %s setup [-Url URL] [-Api API_KEY] [-Token TOKEN] [-Username USER] [-Password PASSWORD]", service)
+		return fmt.Errorf("usage: arrk %s setup [--url URL] [--api API_KEY] [--token TOKEN] [--username USER] [--password PASSWORD]", service)
 	}
 	needsAPI := service == "sonarr" || service == "radarr" || service == "prowlarr" || service == "seerr"
 	needsToken := service == "plex"
