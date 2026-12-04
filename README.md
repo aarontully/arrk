@@ -45,7 +45,7 @@ Make sure Go's binary directory is on your `PATH` if your shell cannot find `arr
 
 ### Prebuilt releases
 
-The prebuilt installers will work after the first GitHub release is published. The [release workflow](.github/workflows/release.yml) builds checksummed binaries for Linux, macOS, and Windows on AMD64 and ARM64 whenever a `v*` tag is pushed.
+The installers use the latest stable release, or fall back to the newest prerelease if no stable release is available. Set `ARRK_VERSION` to a release tag to pin a specific version. The [release workflow](.github/workflows/release.yml) builds checksummed binaries for Linux, macOS, and Windows on AMD64 and ARM64 whenever a `v*` tag is pushed.
 
 On macOS or Linux:
 

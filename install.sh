@@ -23,11 +23,34 @@ case "$machine" in
 esac
 
 asset="arrk_${os}_${arch}.tar.gz"
-base_url="https://github.com/aarontully/arrk/releases/latest/download"
+release_base="https://github.com/aarontully/arrk/releases"
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 
-curl -fsSL "$base_url/$asset" -o "$tmp_dir/$asset"
+if [ -n "${ARRK_VERSION:-}" ]; then
+	base_url="$release_base/download/$ARRK_VERSION"
+	if ! curl -fsSL "$base_url/$asset" -o "$tmp_dir/$asset"; then
+		printf 'Could not download arrk version %s for %s/%s.\n' "$ARRK_VERSION" "$os" "$arch" >&2
+		exit 1
+	fi
+else
+	base_url="$release_base/latest/download"
+	if ! curl -fsSL "$base_url/$asset" -o "$tmp_dir/$asset" 2>/dev/null; then
+		releases=$(curl -fsSL -H 'Accept: application/vnd.github+json' \
+			'https://api.github.com/repos/aarontully/arrk/releases?per_page=1') || {
+			printf '%s\n' 'Could not find a published arrk release.' >&2
+			exit 1
+		}
+		release_version=$(printf '%s\n' "$releases" | sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+		if [ -z "$release_version" ]; then
+			printf '%s\n' 'Could not find a published arrk release.' >&2
+			exit 1
+		fi
+		base_url="$release_base/download/$release_version"
+		printf 'No stable release is available; using %s.\n' "$release_version" >&2
+		curl -fsSL "$base_url/$asset" -o "$tmp_dir/$asset"
+	fi
+fi
 curl -fsSL "$base_url/checksums.txt" -o "$tmp_dir/checksums.txt"
 
 expected=$(awk -v file="$asset" '$2 == file { print $1; found=1 } END { if (!found) exit 1 }' "$tmp_dir/checksums.txt") || {

@@ -12,14 +12,39 @@ switch ($machine.ToUpperInvariant()) {
 }
 
 $asset = "arrk_windows_$arch.zip"
-$baseUrl = 'https://github.com/aarontully/arrk/releases/latest/download'
+$releaseBase = 'https://github.com/aarontully/arrk/releases'
 $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("arrk-install-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tempDir | Out-Null
 
 try {
     $archivePath = Join-Path $tempDir $asset
     $checksumsPath = Join-Path $tempDir 'checksums.txt'
-    Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/$asset" -OutFile $archivePath
+    $requestedVersion = $env:ARRK_VERSION
+    if (-not [string]::IsNullOrWhiteSpace($requestedVersion)) {
+        $baseUrl = "$releaseBase/download/$requestedVersion"
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/$asset" -OutFile $archivePath
+        }
+        catch {
+            throw "Could not download arrk version $requestedVersion for windows/$arch."
+        }
+    }
+    else {
+        $baseUrl = "$releaseBase/latest/download"
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/$asset" -OutFile $archivePath
+        }
+        catch {
+            $releases = @(Invoke-RestMethod -Uri 'https://api.github.com/repos/aarontully/arrk/releases?per_page=1' -Headers @{ Accept = 'application/vnd.github+json' } -TimeoutSec 20)
+            if ($releases.Count -eq 0 -or [string]::IsNullOrWhiteSpace($releases[0].tag_name)) {
+                throw 'Could not find a published arrk release.'
+            }
+            $releaseVersion = $releases[0].tag_name
+            $baseUrl = "$releaseBase/download/$releaseVersion"
+            Write-Host "No stable release is available; using $releaseVersion."
+            Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/$asset" -OutFile $archivePath
+        }
+    }
     Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/checksums.txt" -OutFile $checksumsPath
 
     $expectedHash = $null
