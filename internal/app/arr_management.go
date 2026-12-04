@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"arrk/internal/connection"
+	"github.com/aarontully/arrk/internal/connection"
 )
 
 type arrRequester interface {

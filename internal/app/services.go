@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"arrk/internal/connection"
-	"arrk/internal/doctor"
+	"github.com/aarontully/arrk/internal/connection"
+	"github.com/aarontully/arrk/internal/doctor"
 )
 
 var services = []string{"sonarr", "radarr", "prowlarr", "seerr", "plex", "nzbget"}

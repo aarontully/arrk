@@ -1,0 +1,63 @@
+name: Build and publish release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Build release archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          workdir="$(mktemp -d)"
+          trap 'rm -rf "$workdir"' EXIT
+
+          while read -r goos goarch; do
+            [ -n "$goos" ] || continue
+            stage="$workdir/${goos}_${goarch}"
+            mkdir -p "$stage"
+            binary=arrk
+            if [ "$goos" = windows ]; then binary=arrk.exe; fi
+
+            GOOS="$goos" GOARCH="$goarch" CGO_ENABLED=0 \
+              go build -trimpath -o "$stage/$binary" .
+
+            if [ "$goos" = windows ]; then
+              archive="arrk_${goos}_${goarch}.zip"
+              (cd "$stage" && zip -q "$GITHUB_WORKSPACE/dist/$archive" "$binary")
+            else
+              archive="arrk_${goos}_${goarch}.tar.gz"
+              tar -czf "dist/$archive" -C "$stage" "$binary"
+            fi
+          done <<'TARGETS'
+          linux amd64
+          linux arm64
+          darwin amd64
+          darwin arm64
+          windows amd64
+          windows arm64
+          TARGETS
+
+          cd dist
+          sha256sum *.tar.gz *.zip > checksums.txt
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/arrk_* dist/checksums.txt --verify-tag --generate-notes

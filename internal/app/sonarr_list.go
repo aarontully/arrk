@@ -10,7 +10,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"arrk/internal/connection"
+	"github.com/aarontully/arrk/internal/connection"
 )
 
 func listResources(args []string) error {

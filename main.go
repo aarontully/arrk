@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"arrk/internal/app"
+	"github.com/aarontully/arrk/internal/app"
 )
 
 func main() {

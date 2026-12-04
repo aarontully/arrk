@@ -3,17 +3,50 @@ package app
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"text/tabwriter"
 )
 
 func listRadarrResource(args []string) error {
-	if len(args) != 1 {
+	if len(args) < 1 {
 		return errors.New("usage: arrk radarr list {movies|downloads|collections|blocklist|indexers|root-folders|download-clients|tags|logs|tasks|events|updates|settings}")
 	}
 	resource := strings.ToLower(args[0])
+	var exactName, nameContains string
+	if resource == "movies" || resource == "library" {
+		flags := flag.NewFlagSet("list radarr movies", flag.ContinueOnError)
+		flags.SetOutput(io.Discard)
+		flags.StringVar(&exactName, "name", "", "exact movie name")
+		flags.StringVar(&nameContains, "contains", "", "case-insensitive movie title substring")
+		if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 {
+			return errors.New("usage: arrk radarr list movies [--name NAME | --contains TEXT]")
+		}
+		nameSet, containsSet := false, false
+		flags.Visit(func(f *flag.Flag) {
+			if f.Name == "name" {
+				nameSet = true
+			}
+			if f.Name == "contains" {
+				containsSet = true
+			}
+		})
+		if nameSet && containsSet {
+			return errors.New("use either --name or --contains, not both")
+		}
+		if nameSet && strings.TrimSpace(exactName) == "" {
+			return errors.New("--name cannot be empty")
+		}
+		if containsSet && strings.TrimSpace(nameContains) == "" {
+			return errors.New("--contains cannot be empty")
+		}
+		exactName, nameContains = strings.TrimSpace(exactName), strings.TrimSpace(nameContains)
+	} else if len(args) != 1 {
+		return errors.New("name filters are only supported for Radarr movies")
+	}
 	client, err := loadArrRequester("radarr")
 	if err != nil {
 		return err
@@ -30,7 +63,7 @@ func listRadarrResource(args []string) error {
 		resource = "queue"
 	}
 	if resource == "movies" || resource == "library" {
-		return listRadarrMovies(ctx, client)
+		return listRadarrMovies(ctx, client, exactName, nameContains)
 	}
 	if resource == "collections" {
 		return listRadarrCollections(ctx, client)
@@ -55,15 +88,30 @@ func listRadarrResource(args []string) error {
 	return listRadarrJSON(ctx, client, path)
 }
 
-func listRadarrMovies(ctx context.Context, client arrRequester) error {
+func listRadarrMovies(ctx context.Context, client arrRequester, exactName, nameContains string) error {
 	var items []map[string]any
 	if err := getArrResource(ctx, client, "/movie", &items); err != nil {
 		return err
 	}
-	fmt.Printf("Movies: %d\n", len(items))
+	filtered := make([]map[string]any, 0, len(items))
+	for _, item := range items {
+		title := fmt.Sprint(item["title"])
+		if exactName != "" && !strings.EqualFold(title, exactName) {
+			continue
+		}
+		if nameContains != "" && !strings.Contains(strings.ToLower(title), strings.ToLower(nameContains)) {
+			continue
+		}
+		filtered = append(filtered, item)
+	}
+	if exactName != "" || nameContains != "" {
+		fmt.Printf("Movies: %d matched from %d\n", len(filtered), len(items))
+	} else {
+		fmt.Printf("Movies: %d\n", len(filtered))
+	}
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(w, "ID\tTITLE\tYEAR\tMONITORED\tFILE\tPATH")
-	for _, item := range items {
+	for _, item := range filtered {
 		fmt.Fprintf(w, "%v\t%s\t%v\t%v\t%v\t%s\n", item["id"], item["title"], item["year"], item["monitored"], item["hasFile"], item["path"])
 	}
 	return w.Flush()

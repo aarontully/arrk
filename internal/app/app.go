@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"arrk/internal/connection"
+	"github.com/aarontully/arrk/internal/connection"
 	"golang.org/x/term"
 )
 

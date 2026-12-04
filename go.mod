@@ -1,4 +1,4 @@
-module arrk
+module github.com/aarontully/arrk
 
 go 1.27.4
 

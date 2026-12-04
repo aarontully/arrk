@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"arrk/internal/connection"
+	"github.com/aarontully/arrk/internal/connection"
 )
 
 type SonarrReport struct {
