@@ -1,6 +1,15 @@
-# arrk
+<div align="center">
+  <h1>
+    <img src="arrk-brand.jpeg" alt="arrk" width="700">
+  </h1>
+  <p><strong>A clear command line for your media stack.</strong></p>
+  <p>
+    <img src="https://img.shields.io/github/go-mod/go-version/aarontully/arrk?logo=go&label=go" alt="Go version">
+    <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-246BCE" alt="Linux, macOS, and Windows">
+  </p>
+</div>
 
-`arrk` is a command-line tool for checking and managing a home media stack. Commands put the service first, so the target stays clear:
+Check and manage your media services from one CLI. Commands put the service name first, and `doctor` checks every configured service.
 
 ```sh
 arrk sonarr check
@@ -8,51 +17,53 @@ arrk radarr list movies --contains "dune"
 arrk doctor
 ```
 
-## Services
+## Supported services
 
-| Service | Main command areas | Command reference |
+| Service | What you can do | Reference |
 | --- | --- | --- |
-| Sonarr | Series, episodes, root folders, queue, providers, history, tasks | [Sonarr](docs/services/sonarr.md) |
-| Radarr | Movies, collections, root folders, queue, providers, history, tasks | [Radarr](docs/services/radarr.md) |
-| Prowlarr | Indexers, applications, download clients, search, history, tasks | [Prowlarr](docs/services/prowlarr.md) |
-| Seerr | Requests, users, issues, discovery, request approval | [Seerr](docs/services/seerr.md) |
-| Plex | Libraries, recent media, search, library scans | [Plex](docs/services/plex.md) |
-| NZBGet | Queue, history, status, settings, pause/resume | [NZBGet](docs/services/nzbget.md) |
+| Sonarr | Check health, browse and manage series, episodes, providers, and downloads | [Sonarr commands](docs/services/sonarr.md) |
+| Radarr | Check health, browse and manage movies, collections, providers, and downloads | [Radarr commands](docs/services/radarr.md) |
+| Prowlarr | Check health, search indexers, and manage indexers, applications, and clients | [Prowlarr commands](docs/services/prowlarr.md) |
+| Seerr | Find media, submit requests, and manage approvals | [Seerr commands](docs/services/seerr.md) |
+| Plex | Browse and search libraries, inspect media, and start scans | [Plex commands](docs/services/plex.md) |
+| NZBGet | Inspect queue and history, pause or resume downloads | [NZBGet commands](docs/services/nzbget.md) |
 
-Browse the [command reference index](docs/README.md) for setup, shared behavior, and all service pages.
+See the [command reference](docs/README.md) for shared setup and behavior.
 
 ## Install
 
-On macOS or Linux, install the latest prebuilt version directly:
+### From source
+
+Install the latest source version with Go:
+
+```sh
+go install github.com/aarontully/arrk@latest
+arrk --help
+```
+
+Make sure Go's binary directory is on your `PATH` if your shell cannot find `arrk`.
+
+### Prebuilt releases
+
+The prebuilt installers will work after the first GitHub release is published. The [release workflow](.github/workflows/release.yml) builds checksummed binaries for Linux, macOS, and Windows on AMD64 and ARM64 whenever a `v*` tag is pushed.
+
+On macOS or Linux:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/aarontully/arrk/main/install.sh | sh
-arrk --help
 ```
 
-The script detects your operating system and processor, downloads the matching release archive, verifies its SHA-256 checksum, and installs `arrk` to `~/.local/bin`. It does not require Go. Set `INSTALL_DIR` to choose a different location. Add that directory to your `PATH` if the script says the command cannot be found.
-
-On Windows, run this in PowerShell:
+On Windows PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/aarontully/arrk/main/install.ps1 | iex
-arrk --help
 ```
 
-The PowerShell installer downloads and verifies the matching Windows archive, installs it under your user profile, and adds the install folder to your user `PATH`. Set `$env:INSTALL_DIR` first to choose a different location.
-
-To build from a local checkout instead:
-
-```sh
-go install .
-arrk --help
-```
-
-Pushing a version tag such as `v0.1.0` runs the [release workflow](.github/workflows/release.yml), which builds Linux, macOS, and Windows archives for AMD64 and ARM64 and publishes them with checksums.
+Both installers select the matching binary, verify its SHA-256 checksum, and install it without requiring Go. Set `INSTALL_DIR` before running the installer to choose a custom location.
 
 ## First run
 
-Set up each service you want to use. Setup prompts for the URL and required credentials; secret values are entered without echo.
+Set up only the services you use. Setup prompts for URLs and credentials; secret values are hidden while you enter them.
 
 ```sh
 arrk sonarr setup
@@ -63,26 +74,24 @@ arrk plex setup
 arrk nzbget setup
 ```
 
-Then check one service or run a full diagnostic:
+Check one service or run a full diagnostic:
 
 ```sh
 arrk sonarr check
 arrk doctor
 ```
 
-You can provide setup values with lowercase flags such as `--url` and `--api`, but secrets passed on the command line can appear in shell history and process listings. The hidden prompts are safer.
+## Configuration and safety
 
-## Configuration
+Arrk stores service settings in one `config.json` under the arrk directory in your user config folder. Run `arrk config` to consolidate older per-service files and print the shared config path. You can edit it with an editor such as `nano`.
 
-Service settings are stored in one `config.json` under the arrk folder in your user config directory. Run `arrk config` to consolidate older per-service files and print the shared file's path. Open it with an editor such as `nano`; setup updates only the selected service section. The file contains credentials and is written with owner-only permissions.
+Credentials are stored in that local file with owner-only permissions. Setup hides credentials entered at prompts. Read commands do not make changes; destructive commands ask for confirmation. Movie and series files stay on disk unless `--delete-files` is supplied.
 
-## Safety
+## Development
 
-Read commands do not change services. Delete commands ask for confirmation; `--yes` skips the prompt where supported. Movie and series files remain on disk unless `--delete-files` is supplied. See the relevant service reference for exact command behavior.
+```sh
+go build ./...
+go run . --help
+```
 
-## Project layout
-
-- `internal/app` contains the Cobra command tree and service operations.
-- `internal/connection` contains API clients.
-- `internal/doctor/<service>` contains service-specific health checks.
-- `docs/services` contains the service command references.
+Browse the [service command references](docs/README.md) for detailed usage.
