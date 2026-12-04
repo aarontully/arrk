@@ -1,0 +1,16 @@
+# Built executable
+/arrk
+/arrk.exe
+
+# Go test/build outputs
+*.test
+*.out
+coverage.*
+
+# Local environment and editor files
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea/
+.vscode/
