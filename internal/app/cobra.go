@@ -47,12 +47,34 @@ func newRootCommand() *cobra.Command {
 	root.AddCommand(legacyCheckCommand())
 	root.AddCommand(legacyResourceCommand("list", "List service resources", listResources))
 	root.AddCommand(legacyResourceCommand("configure", "Configure a service resource", configureResource))
-	root.AddCommand(legacyResourceCommand("update", "Update a service resource", updateResource))
+	root.AddCommand(updateCommand())
 	root.AddCommand(legacyResourceCommand("delete", "Delete a service resource", deleteResource))
 	for _, name := range serviceNames {
 		root.AddCommand(serviceCommand(name))
 	}
 	return root
+}
+
+func updateCommand() *cobra.Command {
+	var version string
+	cmd := &cobra.Command{
+		Use:     "update [SERVICE RESOURCE ID ...]",
+		Short:   "Update arrk or a service resource",
+		Example: "arrk update\narrk update --version v1.2.3",
+		Args:    cobra.ArbitraryArgs,
+		RunE: func(_ *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				if version != "" {
+					return fmt.Errorf("--version can only be used to update arrk; use `arrk SERVICE update` to update a service resource")
+				}
+				return updateResource(args)
+			}
+			return updateArrk(version)
+		},
+	}
+	cmd.Flags().StringVar(&version, "version", "", "install a specific arrk release version")
+	cmd.Flags().SetInterspersed(false)
+	return cmd
 }
 
 func serviceCommand(service string) *cobra.Command {

@@ -10,6 +10,9 @@ import (
 )
 
 func listOtherResource(service string, args []string) error {
+	if service == "seerr" && len(args) > 0 && strings.EqualFold(args[0], "requests") {
+		return listSeerrRequests(args[1:])
+	}
 	if len(args) != 1 {
 		return fmt.Errorf("usage: arrk %s list RESOURCE", service)
 	}

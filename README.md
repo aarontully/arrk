@@ -61,6 +61,22 @@ irm https://raw.githubusercontent.com/aarontully/arrk/main/install.ps1 | iex
 
 Both installers select the matching binary, verify its SHA-256 checksum, and install it without requiring Go. Set `INSTALL_DIR` before running the installer to choose a custom location.
 
+## Update arrk
+
+Update the installed arrk executable to the latest stable release:
+
+```sh
+arrk update
+```
+
+Install a specific release instead:
+
+```sh
+arrk update --version v1.2.3
+```
+
+If no stable release exists, `arrk update` uses the newest prerelease. On Windows, arrk stages the verified update and replaces the executable after the current process exits.
+
 ## First run
 
 Set up only the services you use. Setup prompts for URLs and credentials; secret values are hidden while you enter them.
@@ -83,7 +99,7 @@ arrk doctor
 
 ## Configuration and safety
 
-Arrk stores service settings in one `config.json` under the arrk directory in your user config folder. Run `arrk config` to consolidate older per-service files and print the shared config path. You can edit it with an editor such as `nano`.
+Arrk stores service settings in one `config.json` under the arrk directory in your user config folder. Run `arrk config` to consolidate older per-service files and print the shared config path. You can edit it with an editor such as `nano`. See the [configuration guide](docs/configuration.md) for the file format, platform paths, and a complete example.
 
 Credentials are stored in that local file with owner-only permissions. Setup hides credentials entered at prompts. Read commands do not make changes; destructive commands ask for confirmation. Movie and series files stay on disk unless `--delete-files` is supplied.
 
