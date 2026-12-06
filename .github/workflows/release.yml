@@ -36,7 +36,7 @@ jobs:
             if [ "$goos" = windows ]; then binary=arrk.exe; fi
 
             GOOS="$goos" GOARCH="$goarch" CGO_ENABLED=0 \
-              go build -trimpath -o "$stage/$binary" .
+              go build -trimpath -ldflags "-X github.com/aarontully/arrk/internal/app.buildVersion=$GITHUB_REF_NAME" -o "$stage/$binary" .
 
             if [ "$goos" = windows ]; then
               archive="arrk_${goos}_${goarch}.zip"

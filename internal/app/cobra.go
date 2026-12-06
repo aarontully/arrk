@@ -38,11 +38,13 @@ func newRootCommand() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "arrk",
 		Short:         "Manage and inspect your media services",
+		Version:       Version(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
 	root.AddCommand(&cobra.Command{Use: "doctor", Short: "Check every configured service", Args: cobra.NoArgs, RunE: func(_ *cobra.Command, args []string) error { return runDoctor(args) }})
 	root.AddCommand(&cobra.Command{Use: "config", Short: "Consolidate service settings into one config file", Args: cobra.NoArgs, RunE: func(_ *cobra.Command, args []string) error { return consolidateConfig(args) }})
+	root.AddCommand(&cobra.Command{Use: "version", Short: "Print the arrk version", Args: cobra.NoArgs, Run: func(_ *cobra.Command, _ []string) { fmt.Printf("arrk %s\n", Version()) }})
 	root.AddCommand(legacySetupCommand())
 	root.AddCommand(legacyCheckCommand())
 	root.AddCommand(legacyResourceCommand("list", "List service resources", listResources))

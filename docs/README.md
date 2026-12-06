@@ -12,6 +12,7 @@ Flags use lowercase names, for example `--url`, `--api`, and `--quality-profile`
 | `arrk SERVICE check` | Check one configured service. Sonarr, Radarr, and Prowlarr also report native health findings. |
 | `arrk doctor` | Check every configured service. |
 | `arrk config` | Consolidate existing settings into the shared config file and print its path. |
+| `arrk version` / `arrk --version` | Print the installed arrk version. |
 | `arrk update` | Update the arrk executable to the latest stable release. |
 | `arrk update --version TAG` | Install a specific arrk release, such as `v1.2.3`. |
 

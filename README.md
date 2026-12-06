@@ -63,6 +63,13 @@ Both installers select the matching binary, verify its SHA-256 checksum, and ins
 
 ## Update arrk
 
+Check the installed version with either command:
+
+```sh
+arrk version
+arrk --version
+```
+
 Update the installed arrk executable to the latest stable release:
 
 ```sh
