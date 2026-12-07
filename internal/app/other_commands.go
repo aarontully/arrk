@@ -128,7 +128,9 @@ func searchOtherResource(args []string) error {
 	case "prowlarr":
 		path = "/search?query=" + url.QueryEscape(query)
 	case "seerr":
-		path = "/search?query=" + url.QueryEscape(query) + "&page=1"
+		// Seerr rejects form-style '+' space encoding; encode spaces as %20.
+		seerrQuery := strings.ReplaceAll(url.QueryEscape(query), "+", "%20")
+		path = "/search?query=" + seerrQuery + "&page=1"
 	case "plex":
 		path = "/search?query=" + url.QueryEscape(query)
 	default:
