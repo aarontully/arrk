@@ -81,6 +81,9 @@ func updateCommand() *cobra.Command {
 
 func serviceCommand(service string) *cobra.Command {
 	cmd := &cobra.Command{Use: service, Short: serviceDisplayName(service) + " commands", Args: cobra.NoArgs}
+	if service == "nzbget" {
+		cmd.RunE = func(_ *cobra.Command, _ []string) error { return listNZBGetQueue() }
+	}
 	cmd.AddCommand(setupCommand(service))
 	cmd.AddCommand(&cobra.Command{Use: "check", Short: "Check service connectivity and health", Args: cobra.NoArgs, RunE: func(_ *cobra.Command, _ []string) error { return runServiceCheck(service) }})
 	cmd.AddCommand(resourceCommand(service, "list", "List resources", func(args []string) error { return listResources(append([]string{service}, args...)) }))
