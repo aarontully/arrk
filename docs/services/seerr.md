@@ -21,14 +21,15 @@ Connect with `arrk seerr setup`, then check the service with `arrk seerr check`.
 | `arrk seerr list settings` | Read main settings. |
 | `arrk seerr show request ID` | Show a request. |
 | `arrk seerr show movie ID` / `show series ID` | Show discovered media details. |
-| `arrk seerr search QUERY` | Search for movies and shows. |
+| `arrk seerr search QUERY` | Show matching movies and TV in a table with title, type, TMDB ID, year, and media status. |
+| `arrk seerr search QUERY --json` | Show the full Seerr search response. |
 
 ## Requests
 
 | Command | Purpose |
 | --- | --- |
 | `arrk seerr add request movie --media-id TMDB_ID` | Request a movie. |
-| `arrk seerr add request tv --media-id TMDB_ID` | Request a show. Optional flags: `--tvdb-id ID`, `--seasons 1,2`, and `--4k`. |
+| `arrk seerr add request tv --media-id TMDB_ID --seasons 1,2` | Request selected show seasons. Optional flags: `--tvdb-id ID` and `--4k`. |
 | `arrk seerr update request ID --status=approve` | Approve a request. |
 | `arrk seerr update request ID --status=decline` | Decline a request. |
 

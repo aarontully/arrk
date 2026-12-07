@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
+	"text/tabwriter"
 )
 
 func listOtherResource(service string, args []string) error {
@@ -115,6 +117,9 @@ func searchOtherResource(args []string) error {
 		return errors.New("usage: arrk SERVICE search QUERY")
 	}
 	service := strings.ToLower(args[0])
+	if service == "seerr" {
+		return searchSeerr(args[1:])
+	}
 	query := strings.TrimSpace(strings.Join(args[1:], " "))
 	if query == "" {
 		return errors.New("search query cannot be empty")
@@ -127,10 +132,6 @@ func searchOtherResource(args []string) error {
 	switch service {
 	case "prowlarr":
 		path = "/search?query=" + url.QueryEscape(query)
-	case "seerr":
-		// Seerr rejects form-style '+' space encoding; encode spaces as %20.
-		seerrQuery := strings.ReplaceAll(url.QueryEscape(query), "+", "%20")
-		path = "/search?query=" + seerrQuery + "&page=1"
 	case "plex":
 		path = "/search?query=" + url.QueryEscape(query)
 	default:
@@ -141,6 +142,108 @@ func searchOtherResource(args []string) error {
 		return err
 	}
 	return printSanitizedJSON(result)
+}
+
+func searchSeerr(args []string) error {
+	jsonOutput := false
+	queryParts := make([]string, 0, len(args))
+	for _, arg := range args {
+		if arg == "--json" {
+			jsonOutput = true
+			continue
+		}
+		if strings.HasPrefix(arg, "--") {
+			return fmt.Errorf("unknown Seerr search option %q; use --json for full JSON output", arg)
+		}
+		queryParts = append(queryParts, arg)
+	}
+	query := strings.TrimSpace(strings.Join(queryParts, " "))
+	if query == "" {
+		return errors.New("usage: arrk seerr search QUERY [--json]")
+	}
+	client, err := loadArrRequester("seerr")
+	if err != nil {
+		return err
+	}
+	// Seerr rejects form-style '+' space encoding; encode spaces as %20.
+	seerrQuery := strings.ReplaceAll(url.QueryEscape(query), "+", "%20")
+	var result map[string]any
+	if err := getArrResource(context.Background(), client, "/search?query="+seerrQuery+"&page=1", &result); err != nil {
+		return err
+	}
+	if jsonOutput {
+		return printSanitizedJSON(result)
+	}
+	return printSeerrSearchTable(result)
+}
+
+func printSeerrSearchTable(response map[string]any) error {
+	results, _ := response["results"].([]any)
+	rows := make([]map[string]any, 0, len(results))
+	for _, value := range results {
+		item, ok := value.(map[string]any)
+		if !ok {
+			continue
+		}
+		mediaType := strings.ToLower(firstString(item["mediaType"]))
+		if mediaType == "movie" || mediaType == "tv" {
+			rows = append(rows, item)
+		}
+	}
+	fmt.Printf("Seerr search: %d movie/TV result(s)\n", len(rows))
+	if len(rows) == 0 {
+		fmt.Println("No requestable movie or TV results found.")
+		return nil
+	}
+	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(w, "TYPE\tTMDB ID\tTITLE\tYEAR\tMEDIA STATUS")
+	for _, item := range rows {
+		title := firstString(item["title"], item["name"])
+		if title == "" {
+			title = "(untitled)"
+		}
+		title = truncateSeerrSearchTitle(title, 48)
+		date := firstString(item["releaseDate"], item["firstAirDate"])
+		year := "—"
+		if len(date) >= 4 {
+			year = date[:4]
+		}
+		fmt.Fprintf(w, "%s\t%d\t%s\t%s\t%s\n", strings.ToUpper(firstString(item["mediaType"])), int64(numberValue(item["id"])), title, year, seerrSearchMediaStatus(item["mediaInfo"]))
+	}
+	if err := w.Flush(); err != nil {
+		return err
+	}
+	fmt.Println("Use the TMDB ID and TYPE with `arrk seerr add request`.")
+	return nil
+}
+
+func truncateSeerrSearchTitle(title string, maxRunes int) string {
+	runes := []rune(title)
+	if len(runes) <= maxRunes {
+		return title
+	}
+	return string(runes[:maxRunes-1]) + "…"
+}
+
+func seerrSearchMediaStatus(value any) string {
+	mediaInfo, ok := value.(map[string]any)
+	if !ok {
+		return "Not tracked"
+	}
+	switch int(numberValue(mediaInfo["status"])) {
+	case 2:
+		return "Pending"
+	case 3:
+		return "Processing"
+	case 4:
+		return "Partially available"
+	case 5:
+		return "Available"
+	case 6:
+		return "Deleted"
+	default:
+		return "Not available"
+	}
 }
 
 func triggerPlexResource(args []string) error {
