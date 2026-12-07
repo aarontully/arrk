@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"strings"
 	"text/tabwriter"
+	"time"
 
 	"github.com/aarontully/arrk/internal/connection"
+	"golang.org/x/term"
 )
 
 func loadNZBGetClient() (*connection.NZBGetClient, error) {
@@ -55,11 +58,53 @@ func listNZBGetQueue() error {
 }
 
 func printNZBGetQueueFromClient(client *connection.NZBGetClient) error {
-	var groups []map[string]any
-	if err := client.Call(context.Background(), "listgroups", []any{}, &groups); err != nil {
+	groups, err := fetchNZBGetQueue(context.Background(), client)
+	if err != nil {
 		return err
 	}
 	return printNZBGetQueue(groups)
+}
+
+func fetchNZBGetQueue(ctx context.Context, client *connection.NZBGetClient) ([]map[string]any, error) {
+	var groups []map[string]any
+	if err := client.Call(ctx, "listgroups", []any{}, &groups); err != nil {
+		return nil, err
+	}
+	return groups, nil
+}
+
+func watchNZBGetQueue() error {
+	if !term.IsTerminal(int(os.Stdout.Fd())) {
+		return errors.New("arrk nzbget watch needs an interactive terminal")
+	}
+	client, err := loadNZBGetClient()
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+	fmt.Print("\x1b[?25l")
+	defer fmt.Print("\x1b[?25h\n")
+	for {
+		fmt.Print("\x1b[2J\x1b[H")
+		fmt.Printf("NZBGet live queue  •  Updated %s  •  Refreshes every 2 seconds  •  Ctrl+C to exit\n\n", time.Now().Format("15:04:05"))
+		groups, err := fetchNZBGetQueue(ctx, client)
+		if ctx.Err() != nil {
+			return nil
+		}
+		if err != nil {
+			fmt.Printf("Could not refresh queue: %v\n", err)
+		} else if err := printNZBGetQueue(groups); err != nil {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+		}
+	}
 }
 
 func printNZBGetQueue(groups []map[string]any) error {
@@ -99,12 +144,23 @@ func printNZBGetQueue(groups []map[string]any) error {
 			if size > remaining {
 				downloaded = size - remaining
 			}
-			progress = fmt.Sprintf("%.1f%%", float64(downloaded)*100/float64(size))
+			progress = fmt.Sprintf("%.1f%% %s", float64(downloaded)*100/float64(size), nzbGetProgressBar(downloaded, size, 16))
 			downloadedDisplay = fmt.Sprintf("%s / %s", formatNZBGetBytes(downloaded), formatNZBGetBytes(size))
 		}
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", name, status, progress, downloadedDisplay)
 	}
 	return w.Flush()
+}
+
+func nzbGetProgressBar(downloaded, total uint64, width int) string {
+	filled := 0
+	if total > 0 {
+		filled = int(float64(downloaded) / float64(total) * float64(width))
+	}
+	if filled > width {
+		filled = width
+	}
+	return strings.Repeat("█", filled) + strings.Repeat("░", width-filled)
 }
 
 func nzbGetGroupBytes(group map[string]any, field string) uint64 {

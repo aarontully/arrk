@@ -83,6 +83,12 @@ func serviceCommand(service string) *cobra.Command {
 	cmd := &cobra.Command{Use: service, Short: serviceDisplayName(service) + " commands", Args: cobra.NoArgs}
 	if service == "nzbget" {
 		cmd.RunE = func(_ *cobra.Command, _ []string) error { return listNZBGetQueue() }
+		cmd.AddCommand(&cobra.Command{
+			Use:   "watch",
+			Short: "Watch NZBGet queue progress live",
+			Args:  cobra.NoArgs,
+			RunE:  func(_ *cobra.Command, _ []string) error { return watchNZBGetQueue() },
+		})
 	}
 	cmd.AddCommand(setupCommand(service))
 	cmd.AddCommand(&cobra.Command{Use: "check", Short: "Check service connectivity and health", Args: cobra.NoArgs, RunE: func(_ *cobra.Command, _ []string) error { return runServiceCheck(service) }})

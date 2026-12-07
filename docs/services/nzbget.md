@@ -8,6 +8,7 @@ Connect with `arrk nzbget setup`, then check NZBGet's status and version with `a
 | --- | --- |
 | `arrk nzbget` | Show the active queue with per-download and overall progress. |
 | `arrk nzbget list queue` | Show the same progress view. |
+| `arrk nzbget watch` | Keep the queue display live, refreshing every two seconds. Press Ctrl+C to exit. |
 | `arrk nzbget list history` | List completed and removed downloads. |
 | `arrk nzbget list status` | Show server status. |
 | `arrk nzbget list settings` | Show settings with protected values redacted. |
